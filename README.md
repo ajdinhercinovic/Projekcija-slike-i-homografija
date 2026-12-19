@@ -20,9 +20,19 @@ Desktop aplikacija za perspektivno preslikavanje ravnih grafičkih elemenata na 
 - Prikaz obje matrice homografije, RMS reprojekcijskih grešaka i poređenja na mreži 5 × 5.
 - Čuvanje rezultata u punoj rezoluciji arene.
 
-## Pokretanje na Windowsu
+## Pokretanje gotove aplikacije na Windowsu
 
-Potrebni su Python (testirano na verziji 3.12.10) i Git.
+Gotova izvršna datoteka `ProjekcijaSlike.exe` je izrađena pomoću PyInstaller-a i testirana na Windowsu. U predajnom ZIP paketu nalazi se u direktoriju `Slike/dist/`.
+
+1. Raspakujte predajni ZIP paket.
+2. Otvorite `Slike/dist/ProjekcijaSlike.exe` dvostrukim klikom.
+3. Učitajte arenu i željene logotipe iz direktorija `Slike/`.
+
+Za pokretanje gotovog EXE-a **ne morate instalirati Python ni Git**. Napomena: generisana izvršna datoteka nije uključena u Git repozitorij (`dist/` je izuzet iz verzioniranja).
+
+## Pokretanje iz izvornog koda na Windowsu
+
+Ovaj postupak je potreban samo ako želite pokrenuti ili mijenjati izvorni kod. Potrebni su Python (testirano na verziji 3.12.10) i Git. Privatni repozitorij zahtijeva pristup GitHub nalogu kojem je dodijeljena dozvola.
 
 ```powershell
 git clone https://github.com/ajdinhercinovic/Projekcija-slike-i-homografija.git
@@ -53,7 +63,7 @@ Iz direktorija `Slike`:
 .\.venv\Scripts\python.exe -m PyInstaller --clean ProjekcijaSlike.spec
 ```
 
-Izvršna datoteka se nalazi u `dist/ProjekcijaSlike.exe`. Build nije verzioniran u Gitu; po potrebi se može distribuirati kao GitHub Release.
+Ove naredbe ponovo generišu izvršnu datoteku `dist/ProjekcijaSlike.exe`. Ako već imate gotovu datoteku iz predajnog paketa, ovaj postupak nije potreban.
 
 ## Dokumentacija
 
