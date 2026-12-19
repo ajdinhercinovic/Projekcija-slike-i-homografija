@@ -25,8 +25,8 @@ Desktop aplikacija za perspektivno preslikavanje ravnih grafičkih elemenata na 
 Potrebni su Python (testirano na verziji 3.12.10) i Git.
 
 ```powershell
-git clone https://github.com/ensarcehajic/SlikeProjekat.git
-cd SlikeProjekat\Slike
+git clone https://github.com/ajdinhercinovic/Projekcija-slike-i-homografija.git
+cd Projekcija-slike-i-homografija\Slike
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe app.py
