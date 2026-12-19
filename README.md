@@ -4,89 +4,49 @@
 Predmet: Obrada medicinskih slika  
 Autori: Ensar Čehajić, Ajdin Herčinović i Edin Hodžić
 
-Desktop aplikacija za perspektivno preslikavanje ravnih grafičkih elemenata na sliku sportske arene pomoću homografije. Projekat demonstrira matematički model projektivne transformacije, implementaciju vlastitog normalizovanog DLT/SVD algoritma i poređenje s OpenCV metodom.
+## Upute za pregled projekta
 
-![Rezultat preslikavanja tri grafičke oznake na plivački bazen](Dokumentacija/LaTeX/figures/rezultat.jpg)
+### 1. Seminarski rad
 
-*Izvezeni rezultat aplikacije na AI-generisanoj ulaznoj slici bazena.*
+- [Seminarski rad (PDF)](Dokumentacija/Seminarski_Projekcija_slike_i_homografija.pdf) – teorijske osnove, implementacija, rezultati testiranja i zaključak.
+- [Izvorni LaTeX dokument](Dokumentacija/LaTeX/main.tex).
 
-## Funkcionalnosti
+### 2. Pokretanje aplikacije
 
-- Učitavanje arene i više logotipa (RGB ili PNG s alpha kanalom).
-- Ručni odabir i validacija četiri odgovarajuća ugla.
-- Izbor metode: OpenCV ili vlastita NumPy implementacija DLT/SVD.
-- Perspektivna transformacija, bilinearna interpolacija i kompozicija s premultipliciranim alpha kanalom.
-- Zoom, pomjeranje, neprozirnost i poništavanje posljednjeg preslikavanja.
-- Prikaz obje matrice homografije, RMS reprojekcijskih grešaka i poređenja na mreži 5 × 5.
-- Čuvanje rezultata u punoj rezoluciji arene.
+1. Raspakujte predajnu ZIP arhivu.
+2. Otvorite direktorij `Slike/dist/`.
+3. Pokrenite `ProjekcijaSlike.exe` dvostrukim klikom.
 
-## Pokretanje gotove aplikacije na Windowsu
+Za pokretanje gotove aplikacije na Windowsu **nije potrebna instalacija Pythona ili Gita**. Izvršna datoteka isporučuje se u predajnoj ZIP arhivi, a ne u Git repozitoriju.
 
-Gotova izvršna datoteka `ProjekcijaSlike.exe` je izrađena pomoću PyInstaller-a i testirana na Windowsu. U predajnom ZIP paketu nalazi se u direktoriju `Slike/dist/`.
+### 3. Demonstracija preslikavanja
 
-1. Raspakujte predajni ZIP paket.
-2. Otvorite `Slike/dist/ProjekcijaSlike.exe` dvostrukim klikom.
-3. Učitajte arenu i željene logotipe iz direktorija `Slike/`.
+U direktoriju `Slike/` nalaze se primjeri za testiranje:
 
-Za pokretanje gotovog EXE-a **ne morate instalirati Python ni Git**. Napomena: generisana izvršna datoteka nije uključena u Git repozitorij (`dist/` je izuzet iz verzioniranja).
+- [bazen.png](Slike/bazen.png) – slika plivačkog bazena;
+- [01_Hercinovic.png](Slike/01_Hercinovic.png), [02_Hodzic.png](Slike/02_Hodzic.png) i [03_Cehajic.png](Slike/03_Cehajic.png) – oznake plivača.
 
-## Pokretanje iz izvornog koda na Windowsu
+U aplikaciji:
 
-Ovaj postupak je potreban samo ako želite pokrenuti ili mijenjati izvorni kod. Potrebni su Python (testirano na verziji 3.12.10) i Git. Privatni repozitorij zahtijeva pristup GitHub nalogu kojem je dodijeljena dozvola.
+1. Učitajte sliku bazena i sve tri grafičke oznake.
+2. Kliknite **POKRENI PRESLIKAVANJE**.
+3. Odaberite željenu oznaku i metodu (OpenCV ili NumPy DLT/SVD).
+4. Kliknite **POKRENI SLIKANJE** i odaberite četiri ugla područja u redoslijedu: **gornji lijevi → gornji desni → donji desni → donji lijevi**.
+5. Kliknite **ANALIZA H** za prikaz matrica homografije i numeričkih grešaka.
+6. Ponovite postupak za preostale oznake i kliknite **SAČUVAJ REZULTAT**.
 
-```powershell
-git clone https://github.com/ajdinhercinovic/Projekcija-slike-i-homografija.git
-cd Projekcija-slike-i-homografija\Slike
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe app.py
-```
+### 4. Primjer rezultata
 
-Za praktičnu demonstraciju odaberite `bazen.png` i tri datoteke `01_Hercinovic.png`, `02_Hodzic.png`, `03_Cehajic.png`. U radnoj površini pokrenite slikanje i kliknite uglove u redoslijedu **gornji lijevi → gornji desni → donji desni → donji lijevi**. U ponudi **ANALIZA H** mogu se pregledati numerički rezultati.
+![Završni rezultat projekcije tri oznake plivača](Dokumentacija/LaTeX/figures/rezultat.jpg)
 
-## Testiranje
+*Rezultat preslikavanja na AI-generisanu sliku bazena.*
 
-Iz direktorija `Slike`:
+### 5. Pregled izvornog koda
 
-```powershell
-.\.venv\Scripts\python.exe -m unittest -v test_homografija
-```
+| Datoteka | Sadržaj |
+| --- | --- |
+| [app.py](Slike/app.py) | Grafičko sučelje i upravljanje preslikavanjem |
+| [homografija.py](Slike/homografija.py) | Proračun homografije, perspektivna transformacija i kompozicija slike |
+| [test_homografija.py](Slike/test_homografija.py) | Automatizovani testovi matematičkog modela i obrade slike |
 
-Svih 10 automatizovanih testova je prošlo. U dva reproducibilna eksperimenta razlika između dvije metode na mreži 5 × 5 iznosila je približno 10⁻¹³ px. To pokazuje numeričku podudarnost metoda u ispitivanim konfiguracijama, a ne fizičku tačnost projekcije.
-
-## Izrada izvršne datoteke (.exe)
-
-Iz direktorija `Slike`:
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install pyinstaller
-.\.venv\Scripts\python.exe -m PyInstaller --clean ProjekcijaSlike.spec
-```
-
-Ove naredbe ponovo generišu izvršnu datoteku `dist/ProjekcijaSlike.exe`. Ako već imate gotovu datoteku iz predajnog paketa, ovaj postupak nije potreban.
-
-## Dokumentacija
-
-- [Seminarski rad – PDF](Dokumentacija/Seminarski_Projekcija_slike_i_homografija.pdf)
-- [Izvorni LaTeX dokument](Dokumentacija/LaTeX/main.tex)
-- [Upute za kompajliranje LaTeX-a](Dokumentacija/LaTeX/README.txt)
-- [Detaljnija tehnička dokumentacija aplikacije](Slike/README.md)
-
-Struktura:
-
-```text
-Slike/
-  app.py                 Tkinter korisničko sučelje
-  homografija.py         Matematički model i kompozicija
-  test_homografija.py    Automatizovani testovi
-  requirements.txt       Zavisnosti
-  ProjekcijaSlike.spec   PyInstaller konfiguracija
-  *.png, *.jpg           Primjeri ulaznih slika
-Dokumentacija/
-  Seminarski_Projekcija_slike_i_homografija.pdf
-  LaTeX/
-    main.tex
-    figures/
-```
-
-Aplikacija demonstrira geometrijsku obradu digitalnih slika. Trenutno koristi statične slike, ručni izbor tačaka i pretpostavku ravne površine; nije klinički alat.
+Detaljni rezultati testiranja i poređenje metoda OpenCV i DLT/SVD nalaze se u seminarskom radu.
