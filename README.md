@@ -2,7 +2,7 @@
 
 **Univerzitet u Tuzli – Fakultet elektrotehnike**  
 Predmet: Obrada medicinskih slika  
-Autori: Ensar Čehajić, Ajdin Herčinović i Edin Hodžić
+Autori: Ensar Ćehajić, Ajdin Herčinović i Edin Hodžić
 
 ## Upute za pregled projekta
 
