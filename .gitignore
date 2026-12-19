@@ -1,0 +1,34 @@
+# Python / virtualna okruženja
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# PyInstaller: .spec je namjerno verzioniran
+build/
+dist/
+*.exe
+
+# LaTeX privremene datoteke
+Dokumentacija/LaTeX/*.aux
+Dokumentacija/LaTeX/*.log
+Dokumentacija/LaTeX/*.toc
+Dokumentacija/LaTeX/*.out
+Dokumentacija/LaTeX/*.xdv
+Dokumentacija/LaTeX/*.fls
+Dokumentacija/LaTeX/*.fdb_latexmk
+Dokumentacija/LaTeX/*.synctex.gz
+Dokumentacija/LaTeX/main.pdf
+
+# Lokalne kopije: verzionirani primjer i logo su u Dokumentacija/LaTeX/figures
+Slike/logo_fakulteta.png
+Slike/rezultat_vise_slika.jpg
+
+# Lokalna konfiguracija i OS
+.env
+.env.*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

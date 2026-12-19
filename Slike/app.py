@@ -3,24 +3,10 @@ import cv2
 import numpy as np
 import tkinter as tk
 from tkinter import filedialog, messagebox
-
-
-# Provjera da li su 4 tačke kliknute u krug (konveksan poligon bez ukrštanja)
-def provjeri_redoslijed(tacke):
-    if len(tacke) != 4:
-        return False
-    t = np.array(tacke, dtype=np.float32)
-    znakovi = []
-
-    for i in range(4):
-        v1 = t[(i + 1) % 4] - t[i]
-        v2 = t[(i + 2) % 4] - t[(i + 1) % 4]
-        kros = np.cross(v1, v2)
-        if kros == 0:
-            return False
-        znakovi.append(kros > 0)
-
-    return all(znakovi) or not any(znakovi)
+from homografija import (
+    ucitaj_sliku, sacuvaj_sliku, validiraj_cetverougao,
+    izracunaj_homografije, preslikaj_logo,
+)
 
 
 # Pretvaranje OpenCV (BGR) slike u Tkinter PhotoImage bez dodatnih biblioteka
@@ -38,37 +24,45 @@ class RadnaPovrsina:
         self.putanja_arene = putanja_arene
         self.putanje_loga = putanje_loga
 
-        self.originalna_arena = cv2.imread(putanja_arene)
+        self.originalna_arena = ucitaj_sliku(putanja_arene)
         if self.originalna_arena is None:
             messagebox.showerror("Greška", "Nije moguće učitati sliku arene.")
             return
 
         # Učitavanje validnih logotipa unaprijed za brzi prikaz i obradu
         self.logotipi = []
+        neispravni = []
         for putanja in putanje_loga:
-            img = cv2.imread(putanja)
+            img = ucitaj_sliku(putanja, logo=True)
             if img is not None:
                 self.logotipi.append({
                     "naziv": os.path.basename(putanja),
                     "putanja": putanja,
                     "slika": img,
-                    "postavljen": False
+                    "postavljen": False,
                 })
+            else:
+                neispravni.append(os.path.basename(putanja))
 
         if not self.logotipi:
             messagebox.showerror("Greška", "Nijedna slika logotipa nije ispravna.")
             return
 
+        if neispravni:
+            messagebox.showwarning("Upozorenje", "Preskočene neispravne slike:\n" + "\n".join(neispravni))
         self.trenutna_arena = self.originalna_arena.copy()
         self.historija_arena = []  # Za poništavanje zadnjeg koraka (Undo)
+
+        self.pending_apply = None
 
         self.orig_H, self.orig_W = self.trenutna_arena.shape[:2]
 
         # Prilagodba veličine prikaza ekranu (obrada se i dalje radi u punoj rezoluciji)
-        max_w, max_h = 950, 680
+        max_w = min(950, max(250, parent.winfo_screenwidth() - 350))
+        max_h = min(680, max(250, parent.winfo_screenheight() - 175))
         faktor = min(1.0, max_w / self.orig_W, max_h / self.orig_H)
-        self.disp_W = max(300, int(round(self.orig_W * faktor)))
-        self.disp_H = max(200, int(round(self.orig_H * faktor)))
+        self.disp_W = max(1, int(round(self.orig_W * faktor)))
+        self.disp_H = max(1, int(round(self.orig_H * faktor)))
 
         # Stanje zuma i pomjeranja (Pan)
         self.zoom_scale = 1.0
@@ -100,6 +94,7 @@ class RadnaPovrsina:
         self.prozor = tk.Toplevel(self.parent)
         self.prozor.title("Radna površina - Preslikavanje na teren")
         self.prozor.grab_set()
+        self.prozor.protocol("WM_DELETE_WINDOW", self.zatvori_radnu_povrsinu)
 
         glavni_okvir = tk.Frame(self.prozor, bg="#1e1e1e")
         glavni_okvir.pack(fill=tk.BOTH, expand=True)
@@ -113,7 +108,31 @@ class RadnaPovrsina:
             text="Odaberi sliku u meniju desno i klikni 'POKRENI SLIKANJE' | Scroll = Zoom | Desni klik = Pomjeri",
             bg="#252526", fg="#f0f0f0", font=("Arial", 9, "bold"), pady=6
         )
+        self.lbl_uputa.config(wraplength=max(300, self.disp_W))
         self.lbl_uputa.pack(fill=tk.X)
+
+        # Parametri transformacije prije odabira tačaka.
+        postavke = tk.Frame(lijevi_okvir, bg="#252526", padx=8, pady=3)
+        postavke.pack(fill=tk.X, pady=(4, 0))
+        tk.Label(postavke, text="Metoda:", bg="#252526", fg="white").pack(side=tk.LEFT)
+        self.metoda_var = tk.StringVar(value="OpenCV")
+        self.meni_metoda = tk.OptionMenu(postavke, self.metoda_var, "OpenCV", "NumPy (DLT/SVD)")
+        self.meni_metoda.config(bg="#333333", fg="white", highlightthickness=0,
+                                activebackground="#444444", activeforeground="white")
+        self.meni_metoda.pack(side=tk.LEFT, padx=(3, 12))
+
+        self.neprozirnost_var = tk.IntVar(value=100)
+        self.lbl_neprozirnost = tk.Label(postavke, text="Neprozirnost: 100%", bg="#252526", fg="white")
+        self.lbl_neprozirnost.pack(side=tk.LEFT)
+        self.klizac = tk.Scale(postavke, from_=0, to=100, variable=self.neprozirnost_var,
+                                showvalue=False, orient=tk.HORIZONTAL, length=105,
+                                command=lambda v: self.lbl_neprozirnost.config(text=f"Neprozirnost: {int(float(v))}%"),
+                                bg="#252526", fg="white", highlightthickness=0,
+                                troughcolor="#555555")
+        self.klizac.pack(side=tk.LEFT, padx=(3, 0))
+        self.btn_homografija = tk.Button(postavke, text="ANALIZA H", state=tk.DISABLED,
+                                        bg="#007acc", fg="white", command=self.prikazi_analizu)
+        self.btn_homografija.pack(side=tk.RIGHT, padx=(8, 0))
 
         self.canvas = tk.Canvas(
             lijevi_okvir, width=self.disp_W, height=self.disp_H,
@@ -205,7 +224,7 @@ class RadnaPovrsina:
         tk.Button(
             desni_meni, text="Zatvori radnu površinu",
             font=("Arial", 9), bg="#3a3a3a", fg="#dddddd",
-            pady=4, command=self.prozor.destroy
+            pady=4, command=self.zatvori_radnu_povrsinu
         ).pack(fill=tk.X, side=tk.BOTTOM)
 
         # Vezivanje događaja miša i tastature na platno
@@ -270,28 +289,35 @@ class RadnaPovrsina:
 
         # Zaključaj listu dok traje označavanje i aktiviraj dugme ODUSTANI
         self.lista_box.config(state=tk.DISABLED)
+        self.meni_metoda.config(state=tk.DISABLED)
+        self.klizac.config(state=tk.DISABLED)
         self.btn_pokreni_slikanje.config(state=tk.DISABLED)
         self.btn_odustani.config(state=tk.NORMAL)
         self.canvas.config(cursor="crosshair")
 
         naziv = self.logotipi[self.odabrani_indeks]["naziv"]
         self.lbl_status.config(
-            text=f"AKTIVNO: '{naziv}'\nKlikni 4 tačke u krug na terenu.\n(SHIFT = ravna linija, ODUSTANI = prekid)",
+            text=f"AKTIVNO: '{naziv}'\nKlikni: 1 GL → 2 GD → 3 DD → 4 DL.\n(SHIFT = ravna linija, ODUSTANI = prekid)",
             fg="#7CFC00"
         )
         self.lbl_uputa.config(
-            text=f"Postavljaš: {naziv} | Klikni 4 tačke u krug (SHIFT = ravna linija, Scroll = Zoom, Desni klik = Pomjeri)"
+            text=f"Postavljaš: {naziv} | 1 GL → 2 GD → 3 DD → 4 DL | SHIFT = ravna linija | Scroll = Zoom"
         )
         self.osvjezi_vektore()
 
     def odustani_slikanje(self):
         if not self.aktivno_slikanje:
             return
+        if self.pending_apply is not None:
+            self.prozor.after_cancel(self.pending_apply)
+            self.pending_apply = None
         self.aktivno_slikanje = False
         self.tacke = []
         self.mis_slika_poz = None
 
         self.lista_box.config(state=tk.NORMAL)
+        self.meni_metoda.config(state=tk.NORMAL)
+        self.klizac.config(state=tk.NORMAL)
         self.btn_pokreni_slikanje.config(state=tk.NORMAL)
         self.btn_odustani.config(state=tk.DISABLED)
         self.canvas.config(cursor="")
@@ -306,18 +332,25 @@ class RadnaPovrsina:
         self.osvjezi_vektore()
 
     # --- KOORDINATE, ZOOM I PAN ---
-    def ekran_u_sliku(self, ex, ey):
+    def granice_isjecka(self):
         vw = self.orig_W / self.zoom_scale
         vh = self.orig_H / self.zoom_scale
-        ix = self.zoom_x1 + (ex / self.disp_W) * vw
-        iy = self.zoom_y1 + (ey / self.disp_H) * vh
+        x1 = int(round(self.zoom_x1))
+        y1 = int(round(self.zoom_y1))
+        x2 = max(x1 + 1, min(self.orig_W, int(round(self.zoom_x1 + vw))))
+        y2 = max(y1 + 1, min(self.orig_H, int(round(self.zoom_y1 + vh))))
+        return x1, y1, x2, y2
+
+    def ekran_u_sliku(self, ex, ey):
+        x1, y1, x2, y2 = self.granice_isjecka()
+        ix = x1 + (ex + 0.5) / self.disp_W * (x2 - x1) - 0.5
+        iy = y1 + (ey + 0.5) / self.disp_H * (y2 - y1) - 0.5
         return ix, iy
 
     def slika_u_ekran(self, ix, iy):
-        vw = self.orig_W / self.zoom_scale
-        vh = self.orig_H / self.zoom_scale
-        ex = (ix - self.zoom_x1) / vw * self.disp_W
-        ey = (iy - self.zoom_y1) / vh * self.disp_H
+        x1, y1, x2, y2 = self.granice_isjecka()
+        ex = (ix - x1 + 0.5) / (x2 - x1) * self.disp_W - 0.5
+        ey = (iy - y1 + 0.5) / (y2 - y1) * self.disp_H - 0.5
         return ex, ey
 
     def na_scroll(self, event):
@@ -398,26 +431,23 @@ class RadnaPovrsina:
         self.osvjezi_vektore()
 
         if len(self.tacke) == 4:
-            if provjeri_redoslijed(self.tacke):
-                # Nacrtaj zeleni poligon prije samog lijepljenja
-                self.osvjezi_vektore(zeleni_okvir=True)
-                self.prozor.after(450, self.primijeni_logo_na_arenu)
-            else:
-                messagebox.showwarning(
-                    "Neispravan redoslijed",
-                    "Linije se ukrštaju! Kliknite 4 tačke striktno u krug (GL -> GD -> DD -> DL)."
-                )
+            try:
+                validiraj_cetverougao(self.tacke)
+            except ValueError as greska:
+                messagebox.showwarning("Neispravan odabir", str(greska), parent=self.prozor)
                 self.tacke = []
                 self.osvjezi_vektore()
+                return
+            self.osvjezi_vektore(zeleni_okvir=True)
+            self.pending_apply = self.prozor.after(250, self.primijeni_logo_na_arenu)
+        else:
+            oznake = ("GL", "GD", "DD", "DL")
+            n = len(self.tacke)
+            self.lbl_status.config(text=f"Odabrano {n}/4 tačke.\nSljedeća: {n + 1} ({oznake[n]}).")
 
     # --- CRTANJE I PRESLIKAVANJE ---
     def osvjezi_prikaz_arene(self):
-        vw = self.orig_W / self.zoom_scale
-        vh = self.orig_H / self.zoom_scale
-        x1 = int(round(self.zoom_x1))
-        y1 = int(round(self.zoom_y1))
-        x2 = max(x1 + 1, min(self.orig_W, int(round(self.zoom_x1 + vw))))
-        y2 = max(y1 + 1, min(self.orig_H, int(round(self.zoom_y1 + vh))))
+        x1, y1, x2, y2 = self.granice_isjecka()
 
         isjecak = self.trenutna_arena[y1:y2, x1:x2]
         interp = cv2.INTER_NEAREST if self.zoom_scale > 3.0 else cv2.INTER_LINEAR
@@ -444,6 +474,8 @@ class RadnaPovrsina:
                 px, py = ekran_tacke[i - 1]
                 self.canvas.create_line(px, py, ex, ey, fill="#ffff00", width=2, tags="overlay")
             self.canvas.create_oval(ex - 4, ey - 4, ex + 4, ey + 4, fill="#ff2222", outline="white", tags="overlay")
+            self.canvas.create_text(ex + 12, ey - 12, text=str(i + 1), fill="#ffff00",
+                                    font=("Arial", 12, "bold"), tags="overlay")
 
         if self.mis_slika_poz is not None:
             mx, my = self.slika_u_ekran(*self.mis_slika_poz)
@@ -455,47 +487,43 @@ class RadnaPovrsina:
             self.canvas.create_line(mx, my - 9, mx, my + 9, fill="#00ffff", width=1, tags="overlay")
 
     def primijeni_logo_na_arenu(self):
-        if len(self.tacke) != 4:
+        self.pending_apply = None
+        if not self.aktivno_slikanje or len(self.tacke) != 4:
             return
 
-        # Spremi prethodno stanje za Undo
-        self.historija_arena.append((self.trenutna_arena.copy(), self.odabrani_indeks))
-        self.btn_undo.config(state=tk.NORMAL)
+        logo = self.logotipi[self.odabrani_indeks]["slika"]
+        metoda = self.metoda_var.get()
+        neprozirnost = self.neprozirnost_var.get() / 100.0
+        try:
+            analiza = izracunaj_homografije(logo, self.tacke, metoda)
+            rezultat = preslikaj_logo(self.trenutna_arena, logo, analiza, neprozirnost)
+        except (ValueError, cv2.error, np.linalg.LinAlgError) as greska:
+            self.tacke = []
+            self.osvjezi_vektore()
+            self.lbl_status.config(text="Transformacija nije izvršena.\nOdaberite tačke ponovo.", fg="#ffd700")
+            messagebox.showwarning("Transformacija nije uspjela", str(greska), parent=self.prozor)
+            return
 
-        slika_logo_cv = self.logotipi[self.odabrani_indeks]["slika"]
-        tacke_arena = np.float32(self.tacke)
-
-        visina_logo, sirina_logo = slika_logo_cv.shape[:2]
-        tacke_logo = np.float32([
-            [0, 0], [sirina_logo, 0], [sirina_logo, visina_logo], [0, visina_logo]
-        ])
-
-        matrica = cv2.getPerspectiveTransform(tacke_logo, tacke_arena)
-        transformisan_logo = cv2.warpPerspective(slika_logo_cv, matrica, (self.orig_W, self.orig_H))
-
-        maska = np.zeros(self.trenutna_arena.shape, dtype=np.uint8)
-        cv2.fillConvexPoly(maska, np.int32(tacke_arena), (255, 255, 255))
-        maska_invertovana = cv2.bitwise_not(maska)
-
-        arena_bez_dijela = cv2.bitwise_and(self.trenutna_arena, maska_invertovana)
-        self.trenutna_arena = cv2.bitwise_or(arena_bez_dijela, transformisan_logo)
-
-        # Označi logo kao postavljen i vrati kontrole u normalan režim
+        # Historija se ažurira samo nakon uspješne transformacije.
+        self.historija_arena.append((self.trenutna_arena, self.odabrani_indeks, analiza, neprozirnost))
+        self.trenutna_arena = rezultat
         self.logotipi[self.odabrani_indeks]["postavljen"] = True
-        self.osvjezi_listu_logotipa()
-        self.odaberi_iz_liste_po_indeksu(self.odabrani_indeks)
-
         self.aktivno_slikanje = False
         self.tacke = []
         self.mis_slika_poz = None
 
         self.lista_box.config(state=tk.NORMAL)
+        self.meni_metoda.config(state=tk.NORMAL)
+        self.klizac.config(state=tk.NORMAL)
         self.btn_pokreni_slikanje.config(state=tk.NORMAL)
         self.btn_odustani.config(state=tk.DISABLED)
+        self.btn_undo.config(state=tk.NORMAL)
+        self.btn_homografija.config(state=tk.NORMAL)
         self.canvas.config(cursor="")
-
+        self.osvjezi_listu_logotipa()
+        self.odaberi_iz_liste_po_indeksu(self.odabrani_indeks)
         self.lbl_status.config(
-            text="Slika uspješno postavljena!\nOdaberi sljedeću sliku iz liste ili sačuvaj rezultat.",
+            text=f"Slika uspješno postavljena!\nMetoda: {metoda}\nKlikni ANALIZA H za matrice i greške.",
             fg="#00ff88"
         )
         self.lbl_uputa.config(
@@ -503,14 +531,65 @@ class RadnaPovrsina:
         )
         self.osvjezi_prikaz_arene()
 
+    def prikazi_analizu(self):
+        if not self.historija_arena:
+            return
+        _, idx, a, neprozirnost = self.historija_arena[-1]
+        naziv = self.logotipi[idx]["naziv"]
+        tekst = (
+            f"Logo: {naziv}\nOdabrana metoda: {a.metoda}\nNeprozirnost: {neprozirnost:.0%}\n\n"
+            "Parovi tačaka (x, y) u pikselima:\n"
+            + "\n".join(f"{i+1}. {tuple(src)} → {tuple(dst)}"
+                        for i, (src, dst) in enumerate(zip(a.izvor.tolist(), a.cilj.tolist())))
+            + "\n\nH (OpenCV):\n" + np.array2string(a.H_opencv, precision=9)
+            + "\n\nH (NumPy, normalizovani DLT/SVD):\n"
+            + np.array2string(a.H_numpy, precision=9)
+            + f"\n\nRMS reprojekcijska greška uglova (OpenCV): {a.greska_opencv:.6e} px"
+            + f"\nRMS reprojekcijska greška uglova (NumPy):   {a.greska_numpy:.6e} px"
+            + f"\nRMS razlika preslikavanja mreže 5×5:        {a.razlika_mreze:.6e} px"
+            + "\n\nGreška uglova provjerava podudarnost s odabranim tačkama;"
+              "\nne mjeri fizičku tačnost položaja logotipa na stvarnom terenu."
+        )
+        prozor = tk.Toplevel(self.prozor)
+        prozor.title("Analiza homografije")
+        prozor.transient(self.prozor)
+        prozor.geometry("750x510")
+        prozor.grab_set()
+        okvir = tk.Frame(prozor)
+        okvir.pack(fill=tk.BOTH, expand=True, padx=12, pady=12)
+        polje = tk.Text(okvir, wrap=tk.NONE, font=("Consolas", 10))
+        traka = tk.Scrollbar(okvir, orient=tk.VERTICAL, command=polje.yview)
+        polje.config(yscrollcommand=traka.set)
+        traka.pack(side=tk.RIGHT, fill=tk.Y)
+        polje.pack(fill=tk.BOTH, expand=True)
+        polje.insert("1.0", tekst)
+        polje.config(state=tk.DISABLED)
+
+        def kopiraj():
+            prozor.clipboard_clear()
+            prozor.clipboard_append(tekst)
+        def zatvori():
+            prozor.destroy()
+            if self.prozor.winfo_exists():
+                self.prozor.grab_set()
+        prozor.protocol("WM_DELETE_WINDOW", zatvori)
+        tk.Button(prozor, text="Kopiraj podatke", command=kopiraj).pack(side=tk.LEFT, padx=12, pady=(0, 12))
+        tk.Button(prozor, text="Zatvori", command=zatvori).pack(side=tk.RIGHT, padx=12, pady=(0, 12))
+
+    def zatvori_radnu_povrsinu(self):
+        if self.pending_apply is not None:
+            self.prozor.after_cancel(self.pending_apply)
+            self.pending_apply = None
+        self.prozor.destroy()
+
     def ponisti_zadnji(self):
         if not self.historija_arena or self.aktivno_slikanje:
             return
-        prethodna_slika, zadnji_idx = self.historija_arena.pop()
+        prethodna_slika, zadnji_idx, _, _ = self.historija_arena.pop()
         self.trenutna_arena = prethodna_slika
 
         # Provjeri da li je taj logo još negdje postavljen u historiji
-        jos_postoji = any(idx == zadnji_idx for _, idx in self.historija_arena)
+        jos_postoji = any(idx == zadnji_idx for _, idx, _, _ in self.historija_arena)
         self.logotipi[zadnji_idx]["postavljen"] = jos_postoji
 
         self.osvjezi_listu_logotipa()
@@ -519,6 +598,7 @@ class RadnaPovrsina:
 
         if not self.historija_arena:
             self.btn_undo.config(state=tk.DISABLED)
+            self.btn_homografija.config(state=tk.DISABLED)
 
         self.lbl_status.config(text="Poništena zadnja postavljena slika.", fg="#ffd700")
 
@@ -529,7 +609,11 @@ class RadnaPovrsina:
             filetypes=[("JPEG slika", "*.jpg"), ("PNG slika", "*.png")]
         )
         if putanja_spasavanja:
-            cv2.imwrite(putanja_spasavanja, self.trenutna_arena)
+            try:
+                sacuvaj_sliku(putanja_spasavanja, self.trenutna_arena)
+            except (ValueError, OSError, cv2.error) as greska:
+                messagebox.showerror("Greška pri čuvanju", str(greska), parent=self.prozor)
+                return
             messagebox.showinfo("Sačuvano", f"Slika je uspješno sačuvana kao:\n{putanja_spasavanja}")
 
 

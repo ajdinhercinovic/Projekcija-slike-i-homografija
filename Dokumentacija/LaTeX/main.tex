@@ -1,0 +1,600 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage{fontspec}
+\usepackage[a4paper,left=27mm,right=27mm,top=24mm,bottom=25mm]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,tabularx,array,xcolor,setspace,caption,float,listings,fancyhdr}
+\usepackage[hidelinks,unicode]{hyperref}
+\graphicspath{{figures/}}
+\setstretch{1.15}
+\setlength{\parindent}{1.1em}
+\setlength{\parskip}{0.25em}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\setlength{\headheight}{16pt}
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{2}
+\renewcommand{\contentsname}{Sadržaj}
+\renewcommand{\figurename}{Slika}
+\renewcommand{\tablename}{Tabela}
+\renewcommand{\refname}{Literatura}
+\renewcommand{\lstlistingname}{Ispis koda}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+\definecolor{inkblue}{HTML}{17395A}
+\definecolor{codebg}{HTML}{F2F5F7}
+\definecolor{coderule}{HTML}{C8D2DA}
+\lstset{language=Python,basicstyle=\ttfamily\small,keywordstyle=\color{inkblue}\bfseries,
+backgroundcolor=\color{codebg},frame=single,rulecolor=\color{coderule},columns=fullflexible,
+breaklines=true,showstringspaces=false,keepspaces=true,aboveskip=8pt,belowskip=6pt,
+xleftmargin=4pt,xrightmargin=4pt,framexleftmargin=3pt,captionpos=b}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\vect}[1]{\mathbf{#1}}
+\newcommand{\Hmat}{\mathbf{H}}
+\newcommand{\sci}[2]{#1\mathbin{\cdot}10^{#2}}
+\newcommand{\boxflow}[1]{\fcolorbox{inkblue}{codebg}{\parbox[c][10mm][c]{0.77\linewidth}{\centering\small #1}}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Projekcija slike i homografija}
+\fancyhead[R]{\small Obrada medicinskih slika}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\hypersetup{pdftitle={Projekcija slike i homografija},pdfauthor={Ensar Čehajić; Ajdin Herčinović; Edin Hodžić}}
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+\vspace*{7mm}
+{\large\bfseries UNIVERZITET U TUZLI\\[3pt] FAKULTET ELEKTROTEHNIKE\par}
+\vspace{9mm}
+\includegraphics[width=43mm,height=43mm,keepaspectratio]{logo_fakulteta.png}
+\vfill
+{\large Seminarski rad iz predmeta\\[3pt]\textbf{Obrada medicinskih slika}\par}
+\vspace{10mm}
+{\LARGE\bfseries PROJEKCIJA SLIKE I HOMOGRAFIJA\par}
+\vspace{5mm}
+{\large Matematički model, implementacija i primjena projektivne\\
+transformacije na grafiku sportskog prijenosa\par}
+\vspace{25mm}
+\begin{minipage}[t]{0.48\textwidth}
+\raggedright\textbf{Studenti:}\\[3pt]
+Ensar Čehajić\\Ajdin Herčinović\\Edin Hodžić
+\end{minipage}\hfill
+\begin{minipage}[t]{0.44\textwidth}
+\raggedright\textbf{Nastavnik:}\\[8pt]\rule{0.95\linewidth}{0.4pt}
+\end{minipage}
+\vfill
+{\large Tuzla, decembar 2026.\par}
+\vspace{5mm}
+\end{titlepage}
+\pagenumbering{roman}
+\hypersetup{pageanchor=true}
+\section*{Sažetak}
+\addcontentsline{toc}{section}{Sažetak}
+Perspektivna transformacija omogućava preslikavanje ravne dvodimenzionalne slike u proizvoljan nedegenerisan konveksni četverougao druge slike. U ovom seminarskom radu razmatrana je primjena homografije u kontekstu grafičkih elemenata televizijskih sportskih prijenosa, gdje se oznake takmičara ili reklame prilagođavaju perspektivi sportske arene. Cilj rada je razviti aplikaciju koja iz dvije ulazne slike i četiri ručno odabrane tačke određuje matricu homografije, transformiše logotip i spaja ga s izvornom slikom arene.
+
+Teorijski dio obuhvata homogene koordinate, projektivnu geometriju, određivanje homografije, normalizovani algoritam direktne linearne transformacije (DLT) sa dekompozicijom singularnih vrijednosti (SVD), interpolaciju i kompoziciju slika s alpha kanalom. Implementirane su dvije metode određivanja homografije: bibliotečka metoda OpenCV i vlastita metoda zasnovana na NumPy biblioteci. Aplikacija podržava učitavanje više grafičkih elemenata, validaciju četverougla, regulaciju neprozirnosti, uvećavanje, poništavanje operacije, prikaz matrica i čuvanje rezultata.
+
+Svih deset automatizovanih testova uspješno je izvršeno. U dva reproducibilna numerička eksperimenta RMS razlika između preslikavanja obje metode na mreži od 25 tačaka bila je reda \(10^{-13}\) piksela, što potvrđuje numeričku podudarnost za ispitane konfiguracije. Završni vizuelni eksperiment prikazuje tri oznake takmičara prilagođene perspektivi plivačkog bazena. Razmatraju se i ograničenja metode, posebno preciznost ručnog odabira i pretpostavka ravne površine.
+
+\noindent\textbf{Ključne riječi:} obrada digitalnih slika, homografija, projektivna transformacija, DLT, SVD, alpha kompozicija, OpenCV, NumPy.
+
+\vspace{6mm}
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+This paper presents a desktop application for projecting two-dimensional graphics onto a sports arena image using planar homography. Four manually selected target corners determine the projective transformation using either OpenCV or an independently implemented normalized DLT algorithm based on SVD. The transformed graphic is composited with the arena using premultiplied alpha. Automated tests and reproducible numerical experiments demonstrate agreement between the methods; a final example illustrates perspective-adapted swimmer nameplates. Limitations include manual point selection, planar-scene assumptions and the absence of physical ground-truth measurements.
+
+\noindent\textbf{Keywords:} digital image processing, homography, perspective transformation, DLT, SVD.
+\clearpage
+{\small\setstretch{1.0}\tableofcontents}
+\clearpage
+\pagenumbering{arabic}
+\section{Uvod}
+Digitalna obrada slika obuhvata postupke kojima se digitalna slika analizira, poboljšava ili transformiše radi dobijanja korisnih informacija i novih vizuelnih prikaza. Među fundamentalnim postupcima nalaze se geometrijske transformacije, koje mijenjaju prostorni raspored piksela. Njihova primjena uključuje korekciju perspektive, registraciju slika, uklapanje grafičkih elemenata u scenu i pripremu podataka za dalju analizu \cite{hartley,gonzalez}.
+
+U televizijskim prijenosima sportskih događaja na slici terena često se pojavljuju grafičke oznake koje nisu fizički prisutne u areni. Primjeri su nazivi timova na fudbalskom terenu, reklame i imena plivača unutar plivačkih staza. Da bi oznaka djelovala kao dio scene, nije dovoljno jednostavno zalijepiti pravougaonu sliku preko slike terena. Potrebno je uskladiti njen oblik i orijentaciju s perspektivom kamere. Ako se ravna površina posmatra pod uglom, paralelne stranice u prostoru ne moraju izgledati paralelno na slici, a bliži dijelovi grafike često zauzimaju veće područje slike.
+
+Homografija je prikladan matematički model za takvo preslikavanje ravni. Ona opisuje odnos između dvije ravni pomoću matrice dimenzija \(3\times3\), definisane do nenultog skalarnog faktora. Četiri para tačaka u općem položaju dovoljna su za njeno određivanje. U ovom projektu prva grupa tačaka poznata je iz uglova pravougaone slike logotipa, dok se druga grupa određuje klikovima korisnika na željeno područje arene.
+\subsection{Definicija problema i ciljevi rada}
+Zadatak zahtijeva program koji prihvata perspektivnu sliku sportske arene i ravnu sliku logotipa, reklame ili oznake, korisniku omogućava izbor četiri tačke i izvršava transformaciju grafike na određeno područje. Ulazi i izlaz mogu se zapisati kao
+\[
+I_A,\ I_L,\ \{q_i\}_{i=1}^{4}\longrightarrow I_R,
+\]
+gdje je \(I_A\) slika arene, \(I_L\) grafički element, \(q_i\) odabrani ugao, a \(I_R\) rezultujuća kompozicija.
+Ciljevi rada su:
+\begin{itemize}
+\item izvesti matematički model i sistem jednačina za proračun matrice homografije;
+\item realizovati vlastiti normalizovani DLT algoritam i uporediti ga s implementacijom OpenCV biblioteke;
+\item omogućiti interaktivni odabir i validaciju četiri tačke, preslikavanje više grafičkih oznaka i čuvanje rezultata;
+\item primijeniti interpolaciju i kompoziciju s alpha kanalom radi očuvanja transparentnosti;
+\item provjeriti ispravnost rješenja automatizovanim, numeričkim i vizuelnim testovima.
+\end{itemize}
+\subsection{Povezanost s obradom medicinskih slika}
+Iako je demonstracijski primjer sportska arena, problem pripada općoj geometrijskoj obradi slika. U medicinskoj obradi slika transformacije koordinata važne su pri usklađivanju prikaza i registraciji slika. Homografija je odgovarajuća kada se razmatraju perspektivni prikazi ravne strukture ili ravninski referentni objekti, ali ne predstavlja univerzalni model registracije anatomskih struktura. Organi su trodimenzionalni i mogu mijenjati oblik, a geometrija pojedinih modaliteta zahtijeva drugačije modele. Aplikacija se zato ne predstavlja kao klinički alat, nego kao demonstracija geometrijskog principa.
+
+\section{Teorijske osnove}
+\subsection{Digitalna slika i koordinatni sistem}
+Digitalna slika može se posmatrati kao diskretna funkcija intenziteta na pravougaonoj mreži piksela. Za jednokanalnu osmibitnu sliku vrijedi \(I(x,y)\in\{0,\dots,255\}\), dok se slika u boji predstavlja s tri kanala. OpenCV koristi redoslijed kanala BGR (plava, zelena i crvena), a PNG s transparentnošću može sadržavati i četvrti kanal alpha (BGRA). Slike se predstavljaju kao višedimenzionalni NumPy nizovi \(H\times W\times C\), gdje su \(H\) visina, \(W\) širina i \(C\) broj kanala.
+
+Koordinatni početak slike nalazi se u gornjem lijevom uglu. Osa \(x\) raste udesno, a osa \(y\) prema dolje. Za sliku širine \(W\) i visine \(H\) koordinate centara krajnjih piksela su
+\begin{equation}
+p_1=(0,0),\quad p_2=(W-1,0),\quad
+p_3=(W-1,H-1),\quad p_4=(0,H-1).
+\label{eq:corners}
+\end{equation}
+Oduzimanje jedinice usklađuje uglove s valjanim indeksima izvornog niza.
+\subsection{Afine i projektivne transformacije}
+Geometrijska transformacija određuje novu lokaciju tačke slike. Translacija pomjera tačke za isti vektor, rotacija i skaliranje mijenjaju položaj ili veličinu, dok afina transformacija omogućava i smicanje. Afina transformacija u homogenom zapisu ima oblik
+\begin{equation}
+\vect{A}=\begin{bmatrix}
+a_{11}&a_{12}&t_x\\a_{21}&a_{22}&t_y\\0&0&1
+\end{bmatrix}.
+\end{equation}
+Šest nezavisnih parametara određuju tri nekolinearna para tačaka. Afina transformacija čuva paralelnost pravih, što predstavlja ograničenje pri modelovanju perspektivnog suženja.
+
+Projektivna transformacija je općenitija: pravougaonik se može preslikati u trapez ili drugi odgovarajući četverougao. Prave se i dalje preslikavaju u prave i očuvana je kolinearnost, ali se paralelnost, dužine i uglovi općenito ne čuvaju \cite{hartley}. To je razlog zbog kojeg projektivni model bolje opisuje perspektivni prikaz ravne grafike.
+\begin{table}[H]
+\centering\caption{Poređenje geometrijskih transformacija}
+\small
+\begin{tabularx}{\linewidth}{@{}l c Y Y@{}}
+\toprule
+\textbf{Model} & \textbf{Parametri} & \textbf{Očuvana svojstva} & \textbf{Primjer primjene}\\
+\midrule
+Translacija & 2 & Oblik, dužine, uglovi & Pomjeranje slike\\
+Sličnost & 4 & Uglovi, odnosi dužina & Rotacija i jednoliko skaliranje\\
+Afina & 6 & Prave i paralelnost & Smicanje\\
+Projektivna & 8 & Prave i kolinearnost & Perspektivno uklapanje grafike\\
+\bottomrule
+\end{tabularx}
+\end{table}
+\subsection{Homogene koordinate i matrica homografije}
+U homogenim koordinatama tačka \((x,y)\) predstavlja se vektorom \(\vect{p}=(x,y,1)^T\). Svaki nenulti skalarni višekratnik predstavlja istu projektivnu tačku. Relacija odgovarajućih tačaka \(\vect{p}\) i \(\vect{q}\) glasi
+\begin{equation}
+\vect{q}\sim\Hmat\vect{p},\qquad
+\Hmat=\begin{bmatrix}
+h_{11}&h_{12}&h_{13}\\h_{21}&h_{22}&h_{23}\\h_{31}&h_{32}&h_{33}
+\end{bmatrix},\quad \det\Hmat\neq0.
+\label{eq:H}
+\end{equation}
+Simbol \(\sim\) označava jednakost do nenultog skalarnog faktora. Matrice \(\Hmat\) i \(\lambda\Hmat\), za \(\lambda\neq0\), daju isto preslikavanje. Stoga homografija ima osam nezavisnih stepeni slobode.
+
+Množenjem matrice i vektora dobija se \((u',v',w')^T=\Hmat(x,y,1)^T\). Dijeljenjem sa \(w'\neq0\) prelazi se u kartezijske koordinate:
+\begin{align}
+u&=\frac{h_{11}x+h_{12}y+h_{13}}{h_{31}x+h_{32}y+h_{33}},\label{eq:u}\\
+v&=\frac{h_{21}x+h_{22}y+h_{23}}{h_{31}x+h_{32}y+h_{33}}.\label{eq:v}
+\end{align}
+Članovi \(h_{31}\) i \(h_{32}\) uvode zavisnost nazivnika od položaja tačke. Kada su oba jednaka nuli, transformacija se svodi na afini slučaj uz odgovarajuću normalizaciju.
+\begin{figure}[H]
+\centering
+\setlength{\unitlength}{0.85pt}
+\begin{picture}(450,142)
+\put(17,33){\framebox(150,75){}}
+\put(17,108){\circle*{6}}\put(167,108){\circle*{6}}\put(167,33){\circle*{6}}\put(17,33){\circle*{6}}
+\put(16,119){\makebox(0,0)[l]{$p_1$}}\put(168,119){\makebox(0,0)[r]{$p_2$}}
+\put(168,21){\makebox(0,0)[r]{$p_3$}}\put(16,21){\makebox(0,0)[l]{$p_4$}}
+\put(92,72){\makebox(0,0){\small Logotip}}
+\put(180,70){\vector(1,0){77}}\put(220,82){\makebox(0,0){$\Hmat$}}
+\put(289,108){\line(1,0){100}}\put(264,33){\line(1,0){150}}
+\put(289,108){\line(-1,-3){25}}\put(389,108){\line(1,-3){25}}
+\put(289,108){\circle*{6}}\put(389,108){\circle*{6}}\put(414,33){\circle*{6}}\put(264,33){\circle*{6}}
+\put(290,119){\makebox(0,0)[l]{$q_1$}}\put(389,119){\makebox(0,0)[r]{$q_2$}}
+\put(414,21){\makebox(0,0)[r]{$q_3$}}\put(263,21){\makebox(0,0)[l]{$q_4$}}
+\put(340,69){\makebox(0,0){\small Arena}}
+\put(92,2){\makebox(0,0){\small Izvorna ravan}}\put(340,2){\makebox(0,0){\small Ciljna ravan}}
+\end{picture}
+\caption{Perspektivno preslikavanje četiri odgovarajuća ugla. Ilustracija autora.}
+\label{fig:map}
+\end{figure}
+\subsection{Određivanje homografije iz četiri para tačaka}
+Za par \((x_i,y_i)\leftrightarrow(u_i,v_i)\), jednačine \eqref{eq:u} i \eqref{eq:v} preuređuju se:
+\begin{align}
+x_i h_{11}+y_i h_{12}+h_{13}
+-u_i x_i h_{31}-u_i y_i h_{32}-u_i h_{33}&=0,\\
+x_i h_{21}+y_i h_{22}+h_{23}
+-v_i x_i h_{31}-v_i y_i h_{32}-v_i h_{33}&=0.
+\end{align}
+Vektorizovanjem matrice po redovima dobija se homogeni sistem \(\vect{A}\vect{h}=\vect{0}\), pri čemu je
+\[
+\vect{h}=[h_{11},h_{12},h_{13},h_{21},h_{22},h_{23},h_{31},h_{32},h_{33}]^T.
+\]
+Za jedan par odgovarajućih tačaka blok matrice \(\vect{A}\) može se zapisati kao
+\begin{equation}
+\vect{A}_i=\begin{bmatrix}
+-x_i&-y_i&-1&0&0&0&u_ix_i&u_iy_i&u_i\\
+0&0&0&-x_i&-y_i&-1&v_ix_i&v_iy_i&v_i
+\end{bmatrix}.
+\label{eq:A}
+\end{equation}
+Četiri para daju matricu \(\vect{A}\) dimenzija \(8\times9\). Ako konfiguracije nisu degenerisane, ona ima rang osam i jednodimenzionalan nul-prostor. Nenulto rješenje određuje homografiju do skalarnog faktora. Ovo je osnova DLT metode (engl. \textit{Direct Linear Transformation}) \cite{hartley}.
+\subsection{Normalizovani DLT i SVD}
+Direktno sastavljanje sistema iz numerički različitih koordinata može dovesti do loše uslovljenosti. U normalizovanom DLT-u tačke se transliraju tako da je njihov centroid u ishodištu i skaliraju tako da je srednja udaljenost od ishodišta jednaka \(\sqrt{2}\) \cite{hartley}. Za grupu od \(n\) tačaka računaju se centroid, srednja udaljenost \(d\) i faktor skaliranja \(s\):
+\begin{align}
+\bar{x}&=\frac1n\sum_{i=1}^n x_i,\qquad
+\bar{y}=\frac1n\sum_{i=1}^n y_i,\\
+d&=\frac1n\sum_{i=1}^n\sqrt{(x_i-\bar{x})^2+(y_i-\bar{y})^2},\\
+s&=\frac{\sqrt{2}}{d}.
+\end{align}
+Matrica normalizacije je
+\begin{equation}
+\vect{T}=\begin{bmatrix}s&0&-s\bar{x}\\0&s&-s\bar{y}\\0&0&1\end{bmatrix}.
+\end{equation}
+Postupak se vrši odvojeno za izvornu i ciljnu grupu, pomoću matrica \(\vect{T}_s\) i \(\vect{T}_d\). Iz normalizovanih parova formira se matrica \(\widetilde{\vect{A}}\) prema izrazu \eqref{eq:A}.
+
+Dekompozicija singularnih vrijednosti, SVD (engl. \textit{Singular Value Decomposition}), zapisuje matricu kao
+\begin{equation}
+\widetilde{\vect{A}}=\vect{U}\boldsymbol{\Sigma}\vect{V}^{T}.
+\end{equation}
+Za matricu \(8\times9\) ranga osam traženi vektor nalazi se u posljednjem redu pune matrice \(\vect{V}^{T}\). U NumPy implementaciji koristi se \texttt{full\_matrices=True}, jer reducirana dekompozicija matrice \(8\times9\) ne sadrži dodatni vektor nul-prostora \cite{numpy}. Vektor se raspoređuje u matricu \(\widetilde{\Hmat}\) dimenzija \(3\times3\). Denormalizacija daje
+\begin{equation}
+\Hmat=\vect{T}_d^{-1}\widetilde{\mathbf{H}}\vect{T}_s.
+\label{eq:denorm}
+\end{equation}
+Kada je \(h_{33}\) dovoljno udaljen od nule, matrica se dijeli s tim elementom, tako da \(h_{33}=1\). U suprotnom se koristi normiranje Frobeniusovom normom i jednoznačan predznak.
+\subsection{Validacija četverougla i numerička stabilnost}
+Četiri proizvoljna klika nisu nužno geometrijski prihvatljiva. Ako se tačke ponavljaju, leže gotovo na istoj pravoj ili ako se stranice ukrštaju, rezultat može biti nedefinisan ili neprihvatljiv. Pogrešan smjer odabira može izazvati nenamjerno zrcaljenje.
+
+Za tačke \(q_i=(u_i,v_i)\) definišu se stranice \(\vect{s}_i=q_{i+1}-q_i\), s cikličkim indeksima. Vektorski proizvod uzastopnih stranica iznosi
+\begin{equation}
+c_i=s_{i,x}s_{i+1,y}-s_{i,y}s_{i+1,x}.
+\end{equation}
+U koordinatnom sistemu slike, gdje \(y\) raste prema dolje, redoslijed gornji lijevi, gornji desni, donji desni, donji lijevi daje pozitivan predznak za konveksni četverougao. Program odbija mješovite predznake, nulte vrijednosti i obrnut smjer. Površina se izračunava izrazom
+\begin{equation}
+P=\frac12\sum_{i=1}^{4}(u_i v_{i+1}-v_i u_{i+1}).
+\end{equation}
+Implementacija zahtijeva dužinu stranice barem 2 piksela, površinu najmanje \(16\ \mathrm{px}^2\) i sinus ugla između uzastopnih stranica najmanje \(0{,}01\). To su praktične heuristike, a ne univerzalni matematički uslovi. SVD provjera odbija konfiguraciju kada je najmanja od osam singularnih vrijednosti manja ili jednaka \(10^{-10}\) puta najveća. Nakon proračuna se odbija i slučaj u kojem RMS greška bilo koje metode za četiri ugla prelazi \(0{,}5\) piksela.
+\subsection{Inverzno preslikavanje i interpolacija}
+Izračunavanjem matrice homografije određena je geometrijska veza, ali je potrebno odrediti vrijednosti piksela rezultujuće slike. Preslikavanje svakog izvornog piksela unaprijed uz zaokruživanje može ostaviti nepopunjene piksele u rezultatu. Zato se koristi inverzno preslikavanje: za svaki ciljni piksel \(\vect{q}\) određuje se izvorna koordinata pomoću \(\Hmat^{-1}\) \cite{opencv}.
+
+Izvorna koordinata često nije cijeli broj. Neka su \(a=x-\lfloor x\rfloor\), \(b=y-\lfloor y\rfloor\), \(x_0=\lfloor x\rfloor,y_0=\lfloor y\rfloor\). Bilinearna interpolacija određuje vrijednost iz četiri susjedna piksela:
+\begin{align}
+I(x,y)={}&(1-a)(1-b)I(x_0,y_0)+a(1-b)I(x_0+1,y_0)\nonumber\\
+&+(1-a)bI(x_0,y_0+1)+abI(x_0+1,y_0+1).
+\end{align}
+Metoda pruža glatkiji prikaz nego izbor najbližeg susjeda uz mali računski trošak. Aplikacija koristi \texttt{cv2.warpPerspective} s parametrom \texttt{INTER\_LINEAR}. Izbor OpenCV ili NumPy odnosi se na proračun matrice \(\Hmat\), a ne na zasebnu implementaciju interpolacije.
+\subsection{Alpha kompozicija i transparentnost}
+Klasična binarna maska uklanja dio arene i zamjenjuje ga transformisanim logotipom. Nezavisna maska i interpolirani logo mogu se razlikovati na rubovima, a takav pristup ne čuva sam po sebi prozirnost PNG grafike. Zato je primijenjena alpha kompozicija \cite{porter}.
+
+Neka su \(\vect{C}_L\) boja logotipa, \(\vect{C}_A\) boja arene, a \(\alpha\in[0,1]\) neprozirnost piksela. Za neprozirnu pozadinu, spoj je
+\begin{equation}
+\vect{C}_R=\alpha\vect{C}_L+(1-\alpha)\vect{C}_A.
+\end{equation}
+Prije perspektivne transformacije formira se premultiplicirana boja \(\vect{C}_P=\alpha\vect{C}_L\). Boja i alpha zajedno se transformišu istom matricom i istom interpolacijom. RGB vrijednosti potpuno prozirnih piksela tako ne unose neželjene tamne rubove u sloj. Dodatno se primjenjuju globalna neprozirnost \(\beta\in[0,1]\) i binarna maska \(m\) ciljnog četverougla:
+\begin{equation}
+\vect{C}_R=m\beta\vect{C}'_P+(1-m\beta\alpha')\vect{C}_A,
+\label{eq:blend}
+\end{equation}
+gdje apostrof označava transformisane vrijednosti. Ako je \(m=0\), rezultat je jednak originalu. Za \(\beta=0\) grafički element je nevidljiv, a za \(\beta=1\) poštuje se izvorna transparentnost PNG slike.
+
+
+\section{Projektovanje i implementacija aplikacije}
+\subsection{Korištene tehnologije}
+Aplikacija je implementirana u Pythonu. Izabrane biblioteke omogućavaju razdvajanje matematičkog algoritma, obrade slike i grafičkog korisničkog sučelja te jednostavno izvođenje automatizovanih testova.
+\begin{table}[H]
+\centering\caption{Tehnologije i biblioteke}
+\small
+\begin{tabularx}{\linewidth}{@{}l c Y@{}}
+\toprule
+\textbf{Tehnologija} & \textbf{Verzija pri testu} & \textbf{Namjena}\\
+\midrule
+Python & 3.12.10 & Programski jezik i logika aplikacije\\
+OpenCV & 5.1.0 & Proračun homografije, interpolacija i transformacija\\
+NumPy & 2.5.5 & Nizovi, matrične operacije i DLT/SVD \cite{numpy}\\
+Tkinter & Dio Pythona & Prozori, platno i događaji miša \cite{tkinter}\\
+\texttt{unittest} & Dio Pythona & Automatizovano testiranje algoritma\\
+PyInstaller & --- & Pakovanje u Windows .exe datoteku \cite{pyinstaller}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Početna aplikacija razvijena je kao \texttt{app.py} u grupnom GitHub repozitoriju \cite{repo}. U nadograđenoj verziji matematičke operacije izdvojene su u \texttt{homografija.py}, a dodani su automatizovani testovi i dokumentacija. Grafičko sučelje upravlja događajima i stanjem, dok algoritamski modul prima nizove i koordinate te vraća proračunate matrice i rezultate. Time se matematičke funkcije mogu testirati nezavisno od grafičkog sučelja.
+
+\subsection{Arhitektura i tok obrade}
+Korisnik prvo odabire sliku arene, a potom jednu ili više grafičkih oznaka. Radna površina prikazuje arenu i listu sa pregledom logotipa. Nakon izbora metode proračuna, neprozirnosti i grafike, korisnik klikne četiri odgovarajuća ugla. Program validira koordinate, računa obje matrice homografije i bira onu koja će se primijeniti. Transformacija se izvršava nad originalnom rezolucijom slike, a ne nad umanjenim prikazom na ekranu.
+\begin{figure}[H]
+\centering
+\boxflow{Učitavanje arene i grafičke oznake}\\[-1pt]
+\(\downarrow\)\\[-1pt]
+\boxflow{Odabir metode i neprozirnosti; izbor četiri tačke}\\[-1pt]
+\(\downarrow\)\\[-1pt]
+\boxflow{Pretvaranje koordinata ekrana u koordinate slike; validacija}\\[-1pt]
+\(\downarrow\)\\[-1pt]
+\boxflow{Proračun \(\Hmat\) pomoću OpenCV i NumPy DLT/SVD}\\[-1pt]
+\(\downarrow\)\\[-1pt]
+\boxflow{Inverzno preslikavanje i transformacija boje i alpha kanala}\\[-1pt]
+\(\downarrow\)\\[-1pt]
+\boxflow{Kompozicija, prikaz, analiza homografije i čuvanje}
+\caption{Tok obrade od ulaznih slika do konačne kompozicije. Ilustracija autora.}
+\label{fig:flow}
+\end{figure}
+\begin{table}[H]
+\centering\caption{Organizacija izvornog koda}
+\small
+\begin{tabularx}{\linewidth}{@{}l Y@{}}
+\toprule
+\textbf{Datoteka} & \textbf{Odgovornost}\\
+\midrule
+\texttt{app.py} & Grafičko sučelje: klase Aplikacija i RadnaPovrsina, događaji, odabir logotipa i historija\\
+\texttt{homografija.py} & Validacija, normalizovani DLT/SVD, OpenCV poređenje, reprojekcija, transformacija i kompozicija\\
+\texttt{test\_homografija.py} & Testovi matematike, geometrije, kompozicije, prozirnosti i ulazno-izlaznih operacija\\
+\texttt{requirements.txt} & Zavisnosti potrebne za pokretanje aplikacije\\
+\texttt{README.md} & Upute za pokretanje, opis metoda, testova i ograničenja\\
+\bottomrule
+\end{tabularx}
+\end{table}
+\subsection{Učitavanje slika i radna površina}
+Slika arene učitava se kao trokanalni BGR niz, dok se logotipi učitavaju bez odbacivanja alpha kanala. Funkcija \texttt{ucitaj\_sliku} koristi \texttt{np.fromfile} i \texttt{cv2.imdecode}, čime se omogućava rad s Unicode putanjama. Jednokanalne slike pretvaraju se u BGR, dok se šesnaestobitne slike, ako su učitane kao takve, skaliraju na osmibitni prikaz. Aplikacija je namijenjena standardnim JPEG i PNG slikama, ne medicinskim formatima kao što je DICOM.
+
+Originalna arena ostaje sačuvana u memoriji, a obrade se primjenjuju na radnu kopiju. Prije uspješnog dodavanja grafike prethodno stanje se pohranjuje u historiju, što omogućava poništavanje. Korisnik može više puta postaviti istu ili različitu grafiku. Aplikacija bilježi status postavljenih slika i vraća ga pri poništavanju.
+
+Zumiranje i pomjeranje olakšavaju precizno označavanje. Neka je \((x_0,y_0)\) početak vidljivog isječka originalne slike, širine \(W_v\) i visine \(H_v\). Ako su \(W_d,H_d\) dimenzije prikaza na platnu, koordinata klika \((e_x,e_y)\) mapira se na izvorne koordinate:
+\begin{align}
+x&=x_0+\frac{e_x+0{,}5}{W_d}W_v-0{,}5,\\
+y&=y_0+\frac{e_y+0{,}5}{H_d}H_v-0{,}5.
+\end{align}
+Pomak od pola piksela odgovara mapiranju centara piksela. Koordinate se ograničavaju na granice slike i zaokružuju. Obrnuta transformacija omogućava da označene tačke ostanu pravilno prikazane tokom promjene uvećanja ili pomjeranja. Ovaj korak osigurava da proračun koristi koordinatni sistem originalne slike.
+\subsection{Izračunavanje matrice homografije}
+Funkcija \texttt{homografija\_numpy} implementira teorijski postupak bez korištenja OpenCV funkcije za proračun matrice. Nakon normalizacije se za svaku korespondenciju dodaju dva reda matrice \(\vect{A}\), a zatim se računa SVD i provjerava odnos singularnih vrijednosti.
+\begin{lstlisting}[caption={Ključni dio normalizovanog DLT/SVD algoritma},label={lst:dlt}]
+src, Ts = normalizuj_tacke(izvor)
+dst, Td = normalizuj_tacke(cilj)
+A = []
+for (x, y), (u, v) in zip(src, dst):
+    A.append([-x, -y, -1, 0, 0, 0, u*x, u*y, u])
+    A.append([0, 0, 0, -x, -y, -1, v*x, v*y, v])
+
+_, s, Vh = np.linalg.svd(
+    np.asarray(A), full_matrices=True)
+if s[-1] <= 1e-10 * s[0]:
+    raise ValueError("Numericki nestabilan sistem")
+
+H = np.linalg.solve(Td, Vh[-1].reshape(3, 3) @ Ts)
+return normiraj_matricu(H)
+\end{lstlisting}
+Poruka izuzetka je skraćena radi čitljivosti; matematičke naredbe odgovaraju implementaciji. Funkcija \texttt{np.linalg.solve} rješava sistem umjesto eksplicitnog formiranja inverza \(\vect{T}_d^{-1}\) iz izraza \eqref{eq:denorm}.
+
+Referentna matrica dobija se funkcijom \texttt{cv2.getPerspectiveTransform}, kojoj se prosljeđuju četiri para koordinata tipa \texttt{float32}. Vlastita metoda koristi \texttt{float64}. Obje matrice se normiraju i koriste za poređenje reprojekcijskih grešaka, dok korisnik bira koja se primjenjuje na sliku.
+\begin{lstlisting}[caption={Bibliotečki proračun matrice homografije}]
+H_numpy = homografija_numpy(izvor, cilj)
+H_opencv = normiraj_matricu(
+    cv2.getPerspectiveTransform(
+        izvor.astype(np.float32),
+        cilj.astype(np.float32)))
+\end{lstlisting}
+\subsection{Perspektivna transformacija u području interesa}
+Umjesto transformacije na cijelu veličinu arene, funkcija \texttt{preslikaj\_logo} određuje pravougaono područje interesa (engl. \textit{Region of Interest}, ROI) koje obuhvata ciljni četverougao. Neka je \((x_0,y_0)\) gornji lijevi ugao tog područja u koordinatama arene. Matrica lokalne transformacije dobija se lijevim množenjem homografije translacijom
+\begin{equation}
+\Hmat_{\mathrm{ROI}}=\begin{bmatrix}1&0&-x_0\\0&1&-y_0\\0&0&1\end{bmatrix}\Hmat.
+\end{equation}
+Na taj način \texttt{warpPerspective} formira samo lokalni rezultat veličine ROI-ja. Kompozicija se upisuje u isječak radne slike. To smanjuje memorijski trošak privremenih nizova, pogotovo kada je logotip znatno manji od arene. Historija i dalje čuva prethodne slike cijele arene, pa memorijski trošak raste s brojem operacija.
+\subsection{Transformacija alpha kanala i kompozicija}
+Za PNG grafiku koristi se njen alpha kanal, podijeljen sa 255 radi vrijednosti u rasponu od 0 do 1. Za sliku bez alpha kanala formira se matrica jedinica. Boja i alpha spajaju se u četverokanalni niz premultiplicirane boje i alpha kanala, te se zajedno transformišu jednim pozivom funkcije \texttt{cv2.warpPerspective}. Izvan raspoloživih izvornih piksela koristi se nulta boja i nulta neprozirnost.
+\begin{lstlisting}[caption={Transformacija premultiplicirane boje i alpha kanala}]
+ulaz = np.dstack((
+    logo[:, :, :3].astype(np.float32) * alpha[:, :, None],
+    alpha))
+T = np.array([[1, 0, -x0], [0, 1, -y0], [0, 0, 1]],
+             dtype=np.float64)
+transformisano = cv2.warpPerspective(
+    ulaz, T @ analiza.H, (rw, rh), flags=cv2.INTER_LINEAR,
+    borderMode=cv2.BORDER_CONSTANT, borderValue=(0,0,0,0))
+\end{lstlisting}
+Maska konveksnog četverougla sprečava prelivanje interpoliranih piksela izvan odabranog područja. Primjenom globalne neprozirnosti i izraza \eqref{eq:blend} dobija se konačni spoj. Rezultat se zaokružuje, ograničava na raspon od 0 do 255 i pretvara u osmibitni BGR niz.
+
+Ova metoda rješava problem početne verzije u kojoj su ponekad bili vidljivi tamni obrubi i alpha kanal nije bio sačuvan. Premultiplikacija omogućava koherentniju kompoziciju, ali ne uklanja stvarne crne dijelove grafike niti garantuje savršeno antialiasiranje pri ekstremnom umanjenju.
+\subsection{Analiza homografije i izvršna datoteka}
+Grafičko sučelje omogućava učitavanje, izbor metode, neprozirnost, označavanje uglova, poništavanje i izvoz. Nakon operacije, dugme \textbf{ANALIZA H} prikazuje koordinate četiri para tačaka, obje matrice homografije, RMS greške reprojekcije i razliku preslikavanja mreže. Podaci se mogu kopirati radi dokumentovanja eksperimenata.
+
+Za jednostavniju distribuciju, kreirana je samostalna Windows izvršna datoteka pomoću PyInstallera:
+\begin{lstlisting}[language={},caption={Kreiranje samostalne Windows aplikacije}]
+python -m PyInstaller --onefile --windowed --name ProjekcijaSlike app.py
+\end{lstlisting}
+Opcija \texttt{--onefile} objedinjuje program i zavisnosti u jednu izvršnu datoteku, a \texttt{--windowed} isključuje konzolni prozor \cite{pyinstaller}. Slike se učitavaju kao datoteke korisnika i nisu ugrađene u izvršni program.
+
+\section{Testiranje i analiza rezultata}
+\subsection{Metodologija i kriteriji evaluacije}
+Testiranje je provedeno na tri nivoa: automatizovani testovi algoritamskog modula, numerička analiza dvije ručno odabrane konfiguracije i vizuelna demonstracija preslikavanja više grafičkih oznaka. Prvi nivo ispituje poznata matematička i pikselna svojstva, drugi provjerava podudarnost vlastite metode s referentnom, a treći demonstrira primjenjivost aplikacije.
+
+Za procjenu numeričkog rezultata koristi se RMS reprojekcijska greška:
+\begin{equation}
+E_{\mathrm{RMS}}=\sqrt{\frac{1}{N}\sum_{i=1}^{N}
+[(\hat{u}_i-u_i)^2+(\hat{v}_i-v_i)^2]}.
+\end{equation}
+Koordinate \((\hat{u}_i,\hat{v}_i)\) dobijaju se primjenom homografije na izvorne tačke. Za grešku uglova \(N=4\). Pošto se ista četiri para koriste za računanje matrice, ova greška predstavlja numeričku provjeru usklađenosti s ulazom, a ne nezavisnu procjenu stvarne pozicije grafike.
+
+Dodatno je formirana mreža \(5\times5\) pravilno raspoređenih izvornih tačaka. Svaka se preslikava pomoću obje matrice. RMS razlika metoda je
+\begin{equation}
+D_{\mathrm{RMS}}=\sqrt{\frac{1}{25}\sum_{j=1}^{25}
+\left\|\pi(\Hmat_{\mathrm{CV}}\vect{p}_j)
+-\pi(\Hmat_{\mathrm{NP}}\vect{p}_j)\right\|_2^2},
+\end{equation}
+gdje \(\pi\) označava prelazak iz homogenih u kartezijske koordinate. Mreža ispituje numeričku podudarnost i izvan uglova; ni ova mjera nije nezavisno mjerenje projekcijske tačnosti u stvarnoj sceni.
+\subsection{Automatizovani testovi}
+Automatizovani testovi iz datoteke \texttt{test\_homografija.py} izvršeni su u lokalnom Python okruženju, koristeći sintetičke nizove s poznatim očekivanim vrijednostima piksela i koordinata. Pokrenuti su naredbom:
+\begin{lstlisting}[language={}]
+python -m unittest -v test_homografija
+\end{lstlisting}
+Tabela \ref{tab:unit} prikazuje svih deset testnih metoda. Test neispravnih tačaka obuhvata više podslučajeva, kao što su ukrštanje, konkavnost, kolinearnost, premala površina, obrnut smjer i nevažeće numeričke vrijednosti.
+\begin{table}[H]
+\centering\caption{Stvarni rezultati automatizovanih testova}
+\label{tab:unit}
+\small
+\begin{tabularx}{\linewidth}{@{}c l Y c@{}}
+\toprule
+\textbf{ID} & \textbf{Test} & \textbf{Kriterij uspješnosti} & \textbf{Ishod}\\
+\midrule
+T1 & Identitet & Homografija identičnih tačaka je jedinična matrica & Prošao\\
+T2 & Translacija & Matrice odgovaraju poznatom pomaku & Prošao\\
+T3 & Projektivni model & DLT vraća poznatu matricu i male greške & Prošao\\
+T4 & Neispravne tačke & Nevalidne konfiguracije odbijene izuzetkom & Prošao\\
+T5 & Neproziran logo & Pikseli odredišta imaju očekivane boje & Prošao\\
+T6 & Neprozirnost & Pri 50\% očekivani spoj; pri 0\% ista slika & Prošao\\
+T7 & PNG alpha & Prozirni pikseli čuvaju pozadinu & Prošao\\
+T8 & Premultiplikacija & Prozirni rub ne uvodi tamne vrijednosti & Prošao\\
+T9 & Izvan poligona & Pikseli izvan četverougla identični originalu & Prošao\\
+T10 & Unicode putanje & Čuvanje i učitavanje slike bez greške & Prošao\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Svih deset testova uspješno je završeno. Dodatnom programskom provjerom sa stvarnim trima logotipima iz početnog repozitorija potvrđene su tri uzastopne operacije preslikavanja i njihovo poništavanje. Interaktivno pokretanje izvršne datoteke, prikaz analize i izvoz rezultata potvrđeni su tokom praktičnog rada na Windows računaru. Testovi ipak ne garantuju rad za svaku moguću veličinu i konfiguraciju slika.
+\subsection{Eksperiment 1: približno pravougaoni cilj}
+U prvom eksperimentu korištena je početna oznaka \texttt{Ajdin.png} dimenzija \(1640\times664\) piksela i slika bazena rezolucije \(1000\times667\) piksela. Korisnik je odabrao približno pravougaono područje s blagom perspektivnom deformacijom. Koordinate i rezultati uzeti su iz stvarnog prozora analize i reprodukovani ponovnim izračunavanjem u trenutnom kodu.
+\begin{table}[H]
+\centering\caption{Parovi tačaka u numeričkom eksperimentu 1}
+\label{tab:t1}
+\begin{tabular}{@{}c r r r r@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Izvor (px)}} & \multicolumn{2}{c}{\textbf{Cilj (px)}}\\
+\textbf{Tačka} & \(x\) & \(y\) & \(u\) & \(v\)\\
+\midrule
+1&0&0&259&164\\
+2&1639&0&616&162\\
+3&1639&663&617&336\\
+4&0&663&262&328\\
+\bottomrule
+\end{tabular}
+\end{table}
+OpenCV i vlastita DLT/SVD metoda daju, do prikazanog broja značajnih cifara, matricu:
+\begin{equation}
+\Hmat_1\approx\begin{bmatrix}
+0{,}196115641&0{,}006815488&259\\
+-0{,}006927101&0{,}250228105&164\\
+-0{,}0000352274&0{,}00000874275&1
+\end{bmatrix}.
+\label{eq:H1}
+\end{equation}
+Za početnu tačku \(p_1=(0,0)\) iz izraza \eqref{eq:u} i \eqref{eq:v} dobijamo \(u=259\), \(v=164\), upravo odabranu ciljnu tačku. I preostali uglovi odgovaraju tabeli \ref{tab:t1}, do numeričke preciznosti proračuna.
+\subsection{Eksperiment 2: izražena perspektivna deformacija}
+Korištena je oznaka \texttt{Edin.png}, također rezolucije \(1640\times664\) piksela. Ciljno područje je trapez s užim gornjim i širim donjim dijelom. Odabrana je NumPy metoda, dok je OpenCV matrica računata kao referentna.
+\begin{table}[H]
+\centering\caption{Parovi tačaka u numeričkom eksperimentu 2}
+\label{tab:t2}
+\begin{tabular}{@{}c r r r r@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Izvor (px)}} & \multicolumn{2}{c}{\textbf{Cilj (px)}}\\
+\textbf{Tačka} & \(x\) & \(y\) & \(u\) & \(v\)\\
+\midrule
+1&0&0&410&224\\
+2&1639&0&587&227\\
+3&1639&663&634&368\\
+4&0&663&380&365\\
+\bottomrule
+\end{tabular}
+\end{table}
+Odgovarajuća matrica, zaokružena radi prikaza, glasi
+\begin{equation}
+\Hmat_2\approx\begin{bmatrix}
+0{,}110311843&-0{,}219686537&410\\
+0{,}002727233&0{,}045117713&224\\
+0{,}00000395088&-0{,}000459046&1
+\end{bmatrix}.
+\label{eq:H2}
+\end{equation}
+Koeficijent \(h_{32}\) drugog slučaja ima izraženiji utjecaj na nazivnik u jednačinama preslikavanja. Razlika u širini gornje i donje stranice ciljnog četverougla pokazuje da se transformacija ne može opisati samo translacijom, rotacijom i jednolikim skaliranjem.
+\subsection{Numeričko poređenje metoda}
+Tabela \ref{tab:greske} sadrži izmjerene RMS vrijednosti iz stvarnih eksperimenata. Ponovo su dobijene prosljeđivanjem koordinata iz tabela \ref{tab:t1} i \ref{tab:t2} funkciji \texttt{izracunaj\_homografije}, čime je omogućena reprodukcija bez ponavljanja klikova.
+\begin{table}[H]
+\centering\caption{Numeričko poređenje OpenCV i NumPy metoda}
+\label{tab:greske}
+\small
+\begin{tabularx}{\linewidth}{@{}Y c c@{}}
+\toprule
+\textbf{Metrička vrijednost} & \textbf{Eksperiment 1} & \textbf{Eksperiment 2}\\
+\midrule
+Odabrana metoda & OpenCV & NumPy DLT/SVD\\
+RMS greška OpenCV (px) & \(\sci{2{,}842171}{-14}\) & \(\sci{1{,}421085}{-14}\)\\
+RMS greška NumPy (px) & \(\sci{1{,}109903}{-13}\) & \(\sci{1{,}180442}{-13}\)\\
+RMS razlika na mreži \(5\times5\) (px) & \(\sci{9{,}959772}{-14}\) & \(\sci{1{,}501785}{-13}\)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Obje metode preslikavaju zadane uglove s vrlo malim numeričkim odstupanjem i projekcije unutrašnjih tačaka mreže gotovo se podudaraju. To je očekivano u nedegenerisanim konfiguracijama s četiri precizno zadana para tačaka. Male razlike posljedica su numeričkih aproksimacija i različitih metoda rješavanja sistema.
+
+Nije opravdano zaključiti da je metoda s nešto nižom RMS vrijednošću u tabeli općenito tačnija. Razlike su znatno manje od preciznosti ručnog označavanja i veličine piksela. U praksi bi koordinate dobijene mjerenjem ili detekcijom mogle sadržavati šum. Ispitivanje sa šumom, više korespondencija i nezavisnim referentnim tačkama nije obuhvaćeno ovim eksperimentima.
+\subsection{Vizuelni eksperiment: simulacija sportskog prijenosa}
+Završna demonstracija izvedena je na perspektivnoj slici takmičarskog bazena dimenzija \(1672\times941\) piksela, generisanoj umjetnom inteligencijom za potrebe projekta. Ugao kamere nalikuje televizijskom prijenosu: startni blokovi nalaze se lijevo, staze su približno horizontalne, a one bliže kameri zauzimaju veću visinu slike. Ovaj sadržaj pogodniji je za demonstraciju perspektivne transformacije od početne slike bazena prikazane odozgo. Slika ne predstavlja stvarni sportski događaj niti nezavisno kalibrisan snimak.
+
+Izrađene su tri grafičke oznake takmičara u PNG formatu, dimenzija \(1600\times240\) piksela, s brojevima pozicija, prezimenima i zastavama Bosne i Hercegovine. Tamnoplava podloga je djelimično prozirna, dok su tekst i zastava neprozirni. Riječ je o originalnom grafičkom materijalu za demonstraciju.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.83\linewidth]{banner_1.png}\\[2pt]
+\includegraphics[width=0.83\linewidth]{banner_2.png}\\[2pt]
+\includegraphics[width=0.83\linewidth]{banner_3.png}
+\caption{Ulazne grafičke oznake praktičnog eksperimenta; PNG s alpha kanalom.}
+\label{fig:banner}
+\end{figure}
+Korisnik je odabrao tri susjedna područja unutar staza. Za svaku oznaku izračunata je zasebna homografija. Globalna neprozirnost bila je 100\%, pri čemu se zadržava vlastiti alpha kanal grafike.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{bazen_perspektiva.png}
+\caption{Ulazna slika arene (AI-generisana za potrebe projekta, \(1672\times941\) px).}
+\label{fig:input}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{rezultat.jpg}
+\caption{Stvarni izvezeni rezultat aplikacije: tri preslikane grafičke oznake (\(1672\times941\) px).}
+\label{fig:result}
+\end{figure}
+Poređenjem slika \ref{fig:input} i \ref{fig:result} uočava se da je sadržaj arene zadržan, dok su grafike ograničene na odabrana područja. Oznake se povećavaju prema bližim stazama i njihove bočne stranice perspektivno su deformisane. Brojevi, prezimena i zastave ostaju čitljivi. U sačuvanom JPEG rezultatu moguće su male razlike nastale kompresijom cijele slike, pa se egzaktno očuvanje piksela izvan četverougla vrednuje automatizovanim testom nad nizovima prije izvoza, a ne direktnim poređenjem JPEG i PNG datoteke.
+
+Ovaj primjer demonstrira ispunjenje praktičnog zahtjeva zadatka: ručni odabir četiri tačke, projektivna transformacija i preslikavanje preko izvorne slike. Za završnu kompoziciju provedena je vizuelna evaluacija i potvrđen izvoz; posebne numeričke greške sva tri nova bannera nisu zabilježene. Rezultati iz tabele \ref{tab:greske} odnose se isključivo na dva ranija, reproducibilna eksperimenta.
+
+\section{Ograničenja i mogućnosti unapređenja}
+Razvijeno rješenje ispunjava osnovnu funkciju projekcije ravne grafike na ravninsko područje druge slike. Pri primjeni u složenijim scenarijima postoje sljedeća ograničenja:
+\begin{enumerate}
+\item \textbf{Ručni odabir tačaka.} Kvalitet zavisi od korisnikove procjene. Mala odstupanja mogu uzrokovati primjetan pomak ili deformaciju grafike, naročito u uskim područjima. Automatsko određivanje tačaka zahtijevalo bi dodatne postupke detekcije geometrijskih obilježja.
+\item \textbf{Pretpostavka ravne površine.} Homografija modeluje preslikavanje ravni. Za zakrivljene, neravne ili trodimenzionalne površine potrebni su drugi modeli, npr. segmentno preslikavanje ili projekcija s 3D modelom scene.
+\item \textbf{Okluzija i osvjetljenje.} Aplikacija ne razlikuje objekte ispred ciljne površine. Realističniji sportski prijenos zahtijevao bi segmentaciju plivača i drugih objekata, te prilagodbu refleksija, sjena i osvjetljenja.
+\item \textbf{Interpolacija.} Bilinearna interpolacija je efikasna, ali pri ekstremnom umanjenju može uzrokovati aliasing ili gubitak detalja. Moguće je uvesti adaptivno predfiltriranje i kvalitetnije ponovno uzorkovanje.
+\item \textbf{Dinamički video.} Trenutna aplikacija radi sa statičnim slikama. Pri obradi videa potrebno je pratiti geometriju između kadrova, ažurirati homografiju i obezbijediti dovoljnu brzinu obrade.
+\item \textbf{Numerička evaluacija.} Eksperimenti potvrđuju podudarnost metoda, ali ne mjere stvarnu projekcijsku tačnost. Budući rad može obuhvatiti perturbacije koordinata, više korespondencija, robusnu procjenu uz RANSAC i nezavisne referentne tačke.
+\item \textbf{Reprodukcija boja i memorija.} Trenutni spoj koristi osmibitne vrijednosti boja bez posebne linearizacije intenziteta. Za profesionalnu produkciju moguće je uvesti kompoziciju u linearnom prostoru boja i ograničiti historiju na izmijenjena područja.
+\end{enumerate}
+
+\section{Zaključak}
+U seminarskom radu razmatran je problem projekcije dvodimenzionalne grafike na perspektivnu sliku sportske arene. Uspješno je razvijena desktop aplikacija koja na osnovu četiri odgovarajuće tačke izračunava homografiju, vrši perspektivnu transformaciju i formira konačnu kompoziciju slike. Time je ostvarena osnovna funkcionalnost definisana projektnim zadatkom.
+
+Pored bibliotečke funkcije OpenCV, implementiran je vlastiti normalizovani DLT algoritam zasnovan na SVD-u. Matematički model omogućava razumijevanje nastanka matrice \(3\times3\), uslova određenosti i razloga za normalizaciju. Dva reproducibilna eksperimenta pokazuju da metode daju praktično jednake projekcije, sa RMS razlikama reda \(10^{-13}\) piksela. Vrijednosti potvrđuju numeričku podudarnost, ali nisu mjerenje fizičke tačnosti.
+
+Premultiplicirani alpha kanal unaprijedio je kompoziciju grafike, posebno čuvanje prozirnosti i smanjenje artefakata nastalih nezavisnim maskiranjem. Izdvajanje matematičkog algoritma iz grafičkog sučelja omogućilo je automatizovano testiranje, pri kojem je svih deset testova uspješno izvršeno. Završni vizuelni primjer sa tri oznake plivača pokazuje primjenu homografije u scenariju nalik televizijskom prijenosu.
+
+Razvijeno rješenje predstavlja funkcionalnu demonstraciju geometrijske obrade digitalnih slika i osnovu za dalja unapređenja. Primjena na video, automatska detekcija ciljnih površina i nezavisna mjerenja tačnosti predstavljaju logične pravce budućeg razvoja.
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{Literatura}
+\begin{thebibliography}{9}
+\bibitem{hartley} R. Hartley i A. Zisserman, \textit{Multiple View Geometry in Computer Vision}, 2. izdanje. Cambridge University Press, 2004. Poglavlja 2 i 4, naročito algoritam 4.2.
+\bibitem{gonzalez} R. C. Gonzalez i R. E. Woods, \textit{Digital Image Processing}, 4. izdanje. Pearson, 2018.
+\bibitem{opencv} OpenCV, \textit{Geometric Image Transformations}, zvanična dokumentacija. Dostupno na: \url{https://docs.opencv.org/4.x/da/d54/group__imgproc__transform.html}. Pristupljeno 19. 12. 2026.
+\bibitem{numpy} NumPy, \textit{numpy.linalg.svd}, zvanična dokumentacija. Dostupno na: \url{https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html}. Pristupljeno 19. 12. 2026.
+\bibitem{porter} T. Porter i T. Duff, Compositing Digital Images, \textit{ACM SIGGRAPH Computer Graphics}, vol. 18, br. 3, str. 253--259, 1984. DOI: \url{https://doi.org/10.1145/964965.808606}.
+\bibitem{tkinter} Python Software Foundation, \textit{tkinter -- Python interface to Tcl/Tk}. Dostupno na: \url{https://docs.python.org/3/library/tkinter.html}. Pristupljeno 19. 12. 2026.
+\bibitem{pyinstaller} PyInstaller, \textit{Using PyInstaller}. Dostupno na: \url{https://pyinstaller.org/en/stable/usage.html}. Pristupljeno 19. 12. 2026.
+\bibitem{repo} E. Čehajić, A. Herčinović i E. Hodžić, \textit{SlikeProjekat}, grupni projekat: početni repozitorij i naknadna lokalna nadogradnja. Početni repozitorij: \url{https://github.com/ensarcehajic/SlikeProjekat/tree/main/Slike}. Pristupljeno 19. 12. 2026.
+\end{thebibliography}
+\appendix
+\clearpage
+\section{Pokretanje aplikacije i reprodukcija eksperimenata}
+Za pokretanje iz izvornog koda u Windows okruženju, u direktoriju projekta izvršavaju se naredbe:
+\begin{lstlisting}[language={}]
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe app.py
+\end{lstlisting}
+U slučaju već pakovane izvršne datoteke dovoljno je pokrenuti \texttt{ProjekcijaSlike.exe} i učitati željene slike. Upute za korištenje nalaze se u datoteci \texttt{README.md}. Za reprodukciju numeričkih eksperimenata bez grafičkog sučelja, uz modul \texttt{homografija.py} može se izvršiti sljedeći programski isječak iz direktorija projekta:
+\begin{lstlisting}[caption={Reprodukcija dva numerička eksperimenta}]
+from homografija import ucitaj_sliku, izracunaj_homografije
+
+primjeri = [
+    ("Ajdin.png", [[259,164], [616,162],
+                   [617,336], [262,328]], "OpenCV"),
+    ("Edin.png", [[410,224], [587,227],
+                  [634,368], [380,365]], "NumPy (DLT/SVD)"),
+]
+for naziv, cilj, metoda in primjeri:
+    logo = ucitaj_sliku(naziv, logo=True)
+    a = izracunaj_homografije(logo, cilj, metoda)
+    print(naziv)
+    print(a.H_opencv)
+    print(a.H_numpy)
+    print(a.greska_opencv, a.greska_numpy, a.razlika_mreze)
+\end{lstlisting}
+Očekivane vrijednosti navedene su u tabeli \ref{tab:greske}. Posljednje cifre mogu se neznatno razlikovati zavisno od verzija biblioteka i numeričkog okruženja.
+\end{document}
+
